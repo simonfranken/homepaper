@@ -228,6 +228,8 @@ func (c *Client) session(ctx context.Context) error {
 	}
 	tick := time.NewTicker(forecastEvery)
 	defer tick.Stop()
+	covers := newCoverLoader(ctx, c)
+	defer covers.timer.Stop()
 
 	for {
 		var m haMsg
@@ -238,6 +240,15 @@ func (c *Client) session(ctx context.Context) error {
 			if err := fetchAll(); err != nil {
 				return err
 			}
+			continue
+		case <-c.Store.coverMissing:
+			covers.fetchMissing()
+			continue
+		case r := <-covers.results:
+			covers.done(r)
+			continue
+		case <-covers.timer.C:
+			covers.release()
 			continue
 		case m = <-msgs:
 		}
@@ -250,6 +261,7 @@ func (c *Client) session(ctx context.Context) error {
 			if err := json.Unmarshal(m.Result, &states); err != nil {
 				return fmt.Errorf("decode states: %w", err)
 			}
+			clear(covers.held) // the snapshot is newer
 			c.Store.Replace(states)
 			c.Store.setConnected(true)
 			c.Log.Info("loaded entity states", "count", len(states))
@@ -276,7 +288,9 @@ func (c *Client) session(ctx context.Context) error {
 			return fmt.Errorf("request %d failed: %v", m.ID, m.Error)
 		case m.Type == "event" && m.Event != nil:
 			d := m.Event.Data
-			c.Store.Set(d.EntityID, d.NewState)
+			if !covers.hold(d.EntityID, d.NewState) {
+				c.Store.Set(d.EntityID, d.NewState)
+			}
 			if isWeather(d.EntityID) && d.NewState != nil {
 				if err := fetch(d.EntityID, false); err != nil {
 					return err

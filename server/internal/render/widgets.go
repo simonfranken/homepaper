@@ -61,7 +61,7 @@ var kinds = map[string]*Kind{}
 
 // Kinds lists all widget kinds in a stable order.
 func Kinds() []*Kind {
-	order := []string{"value", "temperature", "climate", "weather", "lights", "binary", "departures", "clock", "text"}
+	order := []string{"value", "temperature", "climate", "weather", "lights", "binary", "media", "departures", "clock", "text"}
 	out := make([]*Kind, 0, len(order))
 	for _, n := range order {
 		out = append(out, kinds[n])

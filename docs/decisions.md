@@ -34,6 +34,8 @@ When an item changes status, update it here (status, date, rationale) and in the
 | [D-020](#d-020) | Hardware: route A, HAT kit (SKU 13504) + the owner's ESP32-S3 | Decided |
 | [D-021](#d-021) | Display area smaller than the panel, with a margin and a minimum cell size | Decided, implemented (cell size still proposed) |
 | [D-022](#d-022) | Full-functionality web UI on phones (Concept B, "Pocket editor") | Decided, implemented |
+| [D-023](#d-023) | A label per entity in the State and Lights widgets | Decided, implemented |
+| [D-024](#d-024) | Media player widget without playback progress | Decided, implemented |
 | [P-001](#p-001) | ~~Server stack: TypeScript / Node~~ | Superseded by D-009, D-010 |
 | [P-002](#p-002) | ~~Renderer: Satori + resvg~~ | Superseded by D-011 |
 | [P-003](#p-003) | Layout model: snap grid (e.g. 8×6) | Proposed |
@@ -195,6 +197,13 @@ Built on the 8 × 6 grid, which is still [P-003](#p-003). Details and mockups in
 **A label per entity in the State widget** (2026-11-19). With two or more entities the user can rename each row on the panel. The user confirmed the design (canvas "State Widget Per-Entity Labels").
 - **Decided:** a pencil on each row of the entity list opens a "Label on the display" field. Empty falls back to the Home Assistant name. Only the name changes, never the state word.
 - **Implementation's choices:** the labels are stored as one text option `labels`, lines of `entity_id=Label`, so options stay flat and old widgets keep working. A field declares it with `labels_key`. The renderer shortens long labels with an ellipsis, as it does for names. The State and Lights widgets use it; the editor offers it once a widget has two or more entities.
+
+### D-024
+**Media player widget without playback progress** (2026-12-29). A moving progress bar would refresh the e-ink panel constantly.
+- **Decided:** a widget for media players that updates only on play/pause and when the track changes. No progress; a bar may be shown, but only with the track's total time.
+- **Implementation's choices (not confirmed separately):** the bar is a plain line with end marks and no fill, because an empty meter would read as "at the start". Position and volume are never drawn, so the frame diff finds nothing to send when Home Assistant reports them. "Buffering" is drawn as playing. A player that is idle, off or in standby says so in words; that change also refreshes the panel. The icon shows the state (triangle = playing), not the action.
+- **Cover** (2026-12-29, confirmed by the user): shown in black and white dots left of the text from about 3×2, with a switch per widget, on by default. It stays black and white on 4-grey displays, because a changed grey pixel would cost a full refresh per track ([D-018](#d-018)). A new track is held back for up to 2 s until its cover is there, so both arrive in one refresh. Not yet judged on the real panel (ghosting).
+- **Cover, implementation's choices:** Atkinson dithering after a contrast stretch. Only players drawn in the last 5 minutes have their covers fetched, and only from Home Assistant itself; a picture that HA links to on another host without its own copy is not shown.
 
 ## Proposed
 

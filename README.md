@@ -10,7 +10,7 @@ homepaper has two components:
 
 1. **Server** (Go + Vue 3): a self-hosted web app that
    - connects to Home Assistant and keeps entity states up to date;
-   - offers a web UI where you place **widgets** (temperature, weather, sensors, lights, thermostats, …) on a grid and bind them to HA entities;
+   - offers a web UI where you place **widgets** (temperature, weather, sensors, lights, thermostats, media players, …) on a grid and bind them to HA entities;
    - renders each layout into a panel-ready bitmap (black/white, or 4 greys as an option);
    - pushes only what changed to devices over a WebSocket.
 2. **Device** (Rust on ESP32-S3): connects to its configured server URL, receives prerendered frames and draws them. It does no layout or rendering of its own.

@@ -54,17 +54,21 @@ func (e Entity) AttrFloat(key string) (float64, bool) {
 // Store is the thread-safe state cache. Listeners are called with the IDs of
 // changed entities.
 type Store struct {
-	mu        sync.RWMutex
-	entities  map[string]Entity
-	forecasts map[string][]Forecast
-	listeners []func(ids []string)
-	connected bool
-	source    string
-	lastErr   string
+	mu           sync.RWMutex
+	entities     map[string]Entity
+	forecasts    map[string][]Forecast
+	covers       map[string]cover     // see cover.go
+	coverAsked   map[string]time.Time // when a cover was last drawn or wanted
+	coverMissing chan struct{}        // signals that a wanted cover isn't fetched
+	listeners    []func(ids []string)
+	connected    bool
+	source       string
+	lastErr      string
 }
 
 func NewStore(source string) *Store {
-	return &Store{entities: map[string]Entity{}, forecasts: map[string][]Forecast{}, source: source}
+	return &Store{entities: map[string]Entity{}, forecasts: map[string][]Forecast{}, covers: map[string]cover{},
+		coverAsked: map[string]time.Time{}, coverMissing: make(chan struct{}, 1), source: source}
 }
 
 // Forecast returns the daily forecast of a weather entity, if one is known.
@@ -170,6 +174,7 @@ func (s *Store) reset(source string) {
 	s.mu.Lock()
 	s.entities = map[string]Entity{}
 	s.forecasts = map[string][]Forecast{}
+	s.covers = map[string]cover{}
 	s.source = source
 	s.connected = false
 	s.lastErr = ""

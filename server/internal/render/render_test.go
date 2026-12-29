@@ -26,6 +26,7 @@ func TestBitmapCoverage(t *testing.T) {
 	strs := []string{unavailable, "Not available", "Set to", "All off", "of on", "°", "·", "%", "...",
 		"Home", "Away", "Locked", "Unlocked", "Open", "Closed", "Detected", "Clear", "On", "Off",
 		"Cancelled · No departures as of",
+		"Playing Paused Nothing playing Standby",
 		"Disarmed Armed home away night vacation custom Arming Disarming Pending Triggered Off Home Away Night Vacation Custom Disarm Alarm",
 		"0123456789.,-+ ", "Heating Cooling Idle Off Heat Cool Auto Drying Fan",
 		"Mon Tue Wed Thu Fri Sat Sun Monday Tuesday Wednesday Thursday Friday Saturday Sunday",
@@ -213,6 +214,7 @@ func TestEveryKindEverySize(t *testing.T) {
 		"weather":     {"entity": "weather.home"},
 		"lights":      {"entities": "light.living_room, light.kitchen, light.hallway, light.a, light.b, light.c, light.d"},
 		"binary":      {"entity": "binary_sensor.bathroom_window"},
+		"media":       {"entity": "media_player.living_room"},
 		"clock":       {"format": "datetime"},
 		"text":        {"text": "Downstairs and a much longer heading than fits"},
 	}

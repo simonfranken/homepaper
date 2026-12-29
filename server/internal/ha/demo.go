@@ -2,6 +2,7 @@ package ha
 
 import (
 	"context"
+	"fmt"
 	"math"
 	"math/rand/v2"
 	"time"
@@ -14,6 +15,10 @@ func RunDemo(ctx context.Context, s *Store) {
 	e := func(id, state string, attrs map[string]any) Entity {
 		return Entity{ID: id, State: state, Attributes: attrs, LastChanged: now}
 	}
+	setCover := func(track int) {
+		s.setCover("media_player.living_room", demoTrack(track)["entity_picture"].(string), demoCover(track))
+	}
+	setCover(0)
 	s.Replace([]Entity{
 		// One of each kind the widgets can show.
 		e("sensor.living_room_temperature", "21.4", map[string]any{"friendly_name": "Living room", "unit_of_measurement": "°C", "device_class": "temperature"}),
@@ -29,6 +34,7 @@ func RunDemo(ctx context.Context, s *Store) {
 		e("binary_sensor.bathroom_window", "on", map[string]any{"friendly_name": "Bathroom window", "device_class": "window"}),
 		e("person.alex", "home", map[string]any{"friendly_name": "Alex"}),
 		e("alarm_control_panel.home", "armed_away", map[string]any{"friendly_name": "Alarm"}),
+		e("media_player.living_room", "playing", demoTrack(0)),
 	})
 	s.SetForecast("weather.home", DemoForecast(now))
 	s.setConnected(true)
@@ -36,6 +42,7 @@ func RunDemo(ctx context.Context, s *Store) {
 	t := time.NewTicker(5 * time.Second)
 	defer t.Stop()
 	start := time.Now()
+	track := 0
 	for {
 		select {
 		case <-ctx.Done():
@@ -68,11 +75,36 @@ func RunDemo(ctx context.Context, s *Store) {
 			})
 		}
 		if rand.IntN(6) == 0 {
+			track++
+			setCover(track)
+			update("media_player.living_room", func(e *Entity) { e.State, e.Attributes = "playing", demoTrack(track) })
+		} else if rand.IntN(6) == 0 {
+			update("media_player.living_room", func(e *Entity) {
+				e.State = map[string]string{"playing": "paused", "paused": "playing"}[e.State]
+			})
+		}
+		if rand.IntN(6) == 0 {
 			update("binary_sensor.front_door", func(e *Entity) {
 				e.State = map[string]string{"on": "off", "off": "on"}[e.State]
 			})
 		}
 	}
+}
+
+// demoTrack is the attributes of the demo media player on its nth track.
+func demoTrack(n int) map[string]any {
+	tracks := []struct {
+		title, artist, album string
+		sec                  float64
+	}{
+		{"Clair de lune", "Claude Debussy", "Suite bergamasque", 302},
+		{"The Four Seasons, Spring: I. Allegro", "Antonio Vivaldi", "The Four Seasons", 211},
+		{"Gymnopédie No. 1", "Erik Satie", "Trois Gymnopédies", 185},
+	}
+	t := tracks[n%len(tracks)]
+	return map[string]any{"friendly_name": "Living room speaker", "media_title": t.title, "media_artist": t.artist,
+		"media_album_name": t.album, "media_duration": t.sec, "media_position": 0.0, "volume_level": 0.4,
+		"entity_picture": fmt.Sprintf("/demo/%d", n%len(tracks))}
 }
 
 // DemoForecast is today and the next five days, matching the panel

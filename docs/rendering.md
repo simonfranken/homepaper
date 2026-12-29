@@ -98,3 +98,13 @@ The renderer draws the design in [design.md](design.md#panel-d-015) (implemented
 - Grey mode renders are several times slower than black/white ones, because `ctx.tone` builds a full-canvas clip mask per call. Still milliseconds per frame; cache the masks if it ever matters.
 - The firmware prints full frames as ASCII art (100 × 30 characters) to the serial monitor while no panel is connected.
 - Later: an editor overlay highlighting regions that changed since the last frame.
+
+## Media covers (D-024)
+
+`internal/ha/cover.go` fetches the cover of a media player, `internal/render/dither.go` turns it into dots.
+
+- The renderer asks `Store.Cover(entity)`. That returns the picture only if it belongs to exactly that state, and requests it otherwise. Players nobody has drawn for 5 minutes are not fetched.
+- The picture comes from Home Assistant (`entity_picture_local`, else `entity_picture`) with the global `HA_TOKEN`. Other hosts are never contacted and redirects aren't followed. The address carries an access token, so it isn't logged.
+- When a wanted player reports a new picture, the HA client holds its new state back for up to 2 s (`coverHold`), so title and cover go out in one refresh. A slower cover follows in a second one. A picture that fails isn't tried again until the address changes.
+- Covers are kept in memory as greyscale, at most 480 px on the longest side, one per player. JPEG, PNG, GIF and WebP work.
+- Drawing scales to the widget, cuts 2 % off each end of the histogram, and diffuses the error after Atkinson. The result is black ink, never a grey layer.
